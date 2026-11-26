@@ -5,6 +5,7 @@
 #include <string>
 #include <cstdio>
 #include <cwchar>
+#include "resource.h"
 
 // Configs
 static std::wstring g_targetDir = L"";
@@ -157,13 +158,22 @@ static void DoKeepAlive()
 // Add a tray icon to taskbar
 static void AddTrayIcon()
 {
+    int traySize = GetSystemMetrics(SM_CXSMICON);
+
     NOTIFYICONDATAW nid = {};
     nid.cbSize = sizeof(nid);
     nid.hWnd = g_hwnd;
     nid.uID = TRAY_UID;
     nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     nid.uCallbackMessage = WM_TRAYICON;
-    nid.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+    nid.hIcon = (HICON)LoadImageW(
+        GetModuleHandleW(nullptr),
+        MAKEINTRESOURCEW(IDI_ICON1),
+        IMAGE_ICON,
+        traySize, traySize,
+        LR_DEFAULTCOLOR
+    );
+
     wcscpy_s(nid.szTip, L"Disk KeepAlive");
     Shell_NotifyIconW(NIM_ADD, &nid);
 }
@@ -408,7 +418,8 @@ int wmain(int argc, wchar_t** argv)
     wc.cbSize = sizeof(wc);
     wc.lpfnWndProc = WndProc;
     wc.hInstance = hInstance;
-    wc.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+    wc.hIcon = (HICON)LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_ICON1), IMAGE_ICON, 32, 32, LR_DEFAULTCOLOR);
+    wc.hIconSm = (HICON)LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_ICON1), IMAGE_ICON, 16, 16, LR_DEFAULTCOLOR);
     wc.lpszClassName = cls;
     RegisterClassExW(&wc);
 
