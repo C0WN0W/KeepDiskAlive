@@ -87,9 +87,6 @@ static void SaveConfig()
 // Ask user for config in console
 static bool AskUserForConfig(bool firstTime)
 {
-    if (HWND console = GetConsoleWindow())
-        ShowWindow(console, SW_SHOW);
-
     wprintf(L"\n=== Disk KeepAlive %ls ===\n", firstTime ? L"Setting" : L"Resetting");
     wprintf(L"Current: Disk=%ls Interval=%lu s\n\n",
         g_targetDir.empty() ? L"(none)" : g_targetDir.c_str(), g_intervalSec);
@@ -132,8 +129,6 @@ static bool AskUserForConfig(bool firstTime)
         g_iniPath.c_str(), g_targetDir.c_str(), g_intervalSec);
     Sleep(1000);
 
-    if (HWND console = GetConsoleWindow())
-        ShowWindow(console, SW_HIDE);
     return true;
 }
 
@@ -236,6 +231,15 @@ static void StopKeepAliveTimer()
 static void Reconfigure()
 {
     StopKeepAliveTimer();
+
+    if (AllocConsole())
+    {
+        FILE* f;
+        freopen_s(&f, "CONOUT$", "w", stdout);
+        freopen_s(&f, "CONOUT$", "w", stderr);
+        freopen_s(&f, "CONIN$", "r", stdin);
+    }
+
     bool ok = AskUserForConfig(false);
     if (ok)
     {
@@ -248,6 +252,12 @@ static void Reconfigure()
         StartKeepAliveTimer();
     }
     UpdateTrayTip();
+
+    if (HWND console = GetConsoleWindow())
+    {
+        FreeConsole();
+        PostMessageW(console, WM_SYSCOMMAND, SC_CLOSE, 0);
+    }
 }
 
 // Window
@@ -411,9 +421,22 @@ int wmain(int argc, wchar_t** argv)
         return 1;
     }
 
+    SetConsoleTitleW(L"Keep Disk Alive");
     // Hide console
     if (HWND console = GetConsoleWindow())
-        ShowWindow(console, SW_HIDE);
+    {
+        // This bullshit just minimizes your console, don't use it
+        // ShowWindow(console, SW_HIDE);
+        wprintf(L"You can close this console now.\nCheck your taskbar :D\n");
+
+        // Don't call wprintf() or printf() after FreeConsole().
+        // Unless you want to see a super mega beautiful crash.
+        FreeConsole();
+
+        // This bullshit is useless too if you are using Windows Terminal >:(
+        PostMessageW(console, WM_SYSCOMMAND, SC_CLOSE, 0);
+    }
+        
 
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0) > 0)
